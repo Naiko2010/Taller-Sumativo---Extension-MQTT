@@ -1,0 +1,67 @@
+services:
+  mqtt:
+    image: eclipse-mosquitto
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./mosquitto.conf:/mosquitto/config/mosquitto.conf
+
+  mongodb:
+    image: mongo:7.0
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  rest_api:
+    build: ./rest_api
+    ports:
+      - "5000:5000"
+    depends_on:
+      - mqtt
+      - mongodb
+    restart: on-failure
+
+  subscriber:
+    build: ./mqtt_client
+    depends_on:
+      - mqtt
+      - mongodb
+    restart: on-failure
+
+  sensor_tomate:
+    build: ./sensors
+    environment:
+      - SENSOR_ID=1
+      - ZONA=tomate
+    depends_on:
+      - mqtt
+    restart: on-failure
+
+  sensor_zanahoria:
+    build: ./sensors
+    environment:
+      - SENSOR_ID=2
+      - ZONA=zanahoria
+    depends_on:
+      - mqtt
+    restart: on-failure
+
+  sensor_maiz:
+    build: ./sensors
+    environment:
+      - SENSOR_ID=3
+      - ZONA=maiz
+    depends_on:
+      - mqtt
+    restart: on-failure
+    
+  frontend:
+    build: ./frontend
+    ports:
+      - "8501:8501"
+    depends_on:
+      - rest_api
+
+volumes:
+  mongo_data:
